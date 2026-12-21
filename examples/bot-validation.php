@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use Botbye\Client\BotbyeClient;
-use Botbye\Client\BotbyeConfig;
-use Botbye\Model\Decision;
-use Botbye\Model\BotbyeValidationEvent;
+use Botbye\Protection\BotbyeClient;
+use Botbye\Protection\BotbyeConfig;
+use Botbye\Protection\Model\Decision;
+use Botbye\Protection\Model\BotbyeValidationEvent;
 
 // Initialize the client with any PSR-18 HTTP client (Guzzle, Symfony HttpClient, Buzz, etc.)
 // Example with Guzzle:
@@ -46,7 +46,9 @@ $request = new BotbyeValidationEvent(
 $response = $client->evaluate($request);
 
 // Propagate result to Level 2 via X-Botbye-Result header
-header(BotbyeClient::RESULT_HEADER . ': ' . $client->encodeResult($response));
+if ($response->botbyeResult !== null) {
+    header('X-Botbye-Result: ' . $response->botbyeResult);
+}
 
 match ($response->decision) {
     Decision::ALLOW => print("✅ Request allowed (risk score: {$response->riskScore})\n"),

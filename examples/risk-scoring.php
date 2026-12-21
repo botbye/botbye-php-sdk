@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use Botbye\Client\BotbyeClient;
-use Botbye\Client\BotbyeConfig;
-use Botbye\Model\BotbyeUserInfo;
-use Botbye\Model\Decision;
-use Botbye\Model\EventStatus;
-use Botbye\Model\BotbyeRiskScoringEvent;
+use Botbye\Protection\BotbyeClient;
+use Botbye\Protection\BotbyeConfig;
+use Botbye\Protection\Model\BotbyeUserInfo;
+use Botbye\Protection\Model\Decision;
+use Botbye\Protection\Model\EventStatus;
+use Botbye\Protection\Model\BotbyeRiskScoringEvent;
 
 // Initialize the client with any PSR-18 HTTP client (Guzzle, Symfony HttpClient, Buzz, etc.)
 $config = new BotbyeConfig(serverKey: 'your-server-key-here'); // from https://app.botbye.com
