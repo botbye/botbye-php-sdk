@@ -242,6 +242,44 @@ $client->evaluate(new BotbyeRiskScoringEvent(
 ));
 ```
 
+#### Operation Id and Time
+
+Pass `eventId` — your id of the operation — when the same event may be sent more than once (a retry, a redelivered
+message). The id is 1 to 128 characters of `A-Z a-z 0-9 . _ : -`. An event with the same `eventId`, `eventType`
+(compared case-insensitively) and `eventStatus`, sent again for the same project, is evaluated and answered as usual
+but not counted in the metrics again while the server remembers the id: at least 24 hours.
+
+Pass `occurredAt` — when the operation happened, as a `DateTimeInterface` — when the event is sent after the fact. The
+SDK sends it as epoch milliseconds. The server compares it with the time it received the event:
+
+| `occurredAt` | Result |
+|---|---|
+| omitted | the receive time is used |
+| up to 5 minutes ahead | used as is |
+| more than 5 minutes and up to 1 day ahead | the receive time is used instead |
+| up to 24 hours in the past | used as is |
+| more than 24 hours and up to 7 days in the past | evaluated and answered, but not counted in the metrics |
+| more than 7 days in the past or more than 1 day ahead | refused |
+
+The SDK does not validate either value. The server answers a request with an `eventId` outside the format or an
+`occurredAt` outside the 7-day / 1-day bounds with HTTP 200, `Decision::BLOCK` and a non-null `error` (signal
+`evaluation_error`), and does not record the event. That is a normal answer, so the fail-open fallback does not apply:
+the end user is blocked. Watch for `evaluation_error` in your responses.
+
+```php
+$client->evaluate(new BotbyeRiskScoringEvent(
+    ip: $_SERVER['REMOTE_ADDR'],
+    headers: $headers->jsonSerialize(),
+    user: new BotbyeUserInfo(accountId: $userId),
+    eventType: 'DEPOSIT',
+    eventStatus: EventStatus::SUCCESSFUL,
+    eventId: $transactionId,
+    occurredAt: $committedAt,
+));
+```
+
+`BotbyeFullEvent` and `evaluateRiskScoring()` / `evaluateFull()` take the same two parameters.
+
 ### 4. Full Evaluation (Level 1+2 Combined)
 
 Use when there is no separate proxy layer — validates the device token and evaluates risk in a single call.
@@ -409,7 +447,7 @@ $client = new BotbyeClient(
 
 ## Error Handling
 
-The SDK follows a **fail-open** strategy. On network or server errors, `evaluate()` returns a default response (`Decision::ALLOW` with error details) instead of throwing:
+The SDK follows a **fail-open** strategy. On network or server errors, `evaluate()` returns a default response (`Decision::ALLOW` with error details) instead of throwing. A malformed `eventId` or `occurredAt` is not covered: the server answers it with `BLOCK` and `error` (see [Operation Id and Time](#operation-id-and-time)).
 
 ```php
 $response = $client->evaluate($event);
