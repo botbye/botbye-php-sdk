@@ -17,6 +17,7 @@ use Botbye\Protection\Model\BotbyeUserInfo;
 use Botbye\Protection\Model\BotbyeValidationEvent;
 use Botbye\Protection\Model\EventStatus;
 use Closure;
+use DateTimeInterface;
 use Exception;
 use JsonException;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -139,6 +140,8 @@ final class BotbyeClient
      * Level 2 risk evaluation from a raw framework request (requires a request extractor).
      *
      * @param array<string, string> $customFields
+     * @param string|null $eventId see {@see BotbyeRiskScoringEvent}
+     * @param DateTimeInterface|null $occurredAt see {@see BotbyeRiskScoringEvent}
      */
     public function evaluateRiskScoring(
         mixed $request,
@@ -147,6 +150,8 @@ final class BotbyeClient
         EventStatus $eventStatus,
         ?string $botbyeResult = null,
         array $customFields = [],
+        ?string $eventId = null,
+        ?DateTimeInterface $occurredAt = null,
     ): BotbyeEvaluateResponse {
         $info = $this->extractRequestInfo($request);
 
@@ -158,6 +163,8 @@ final class BotbyeClient
             eventStatus: $eventStatus,
             botbyeResult: $botbyeResult,
             customFields: $customFields,
+            eventId: $eventId,
+            occurredAt: $occurredAt,
         ));
     }
 
@@ -165,6 +172,8 @@ final class BotbyeClient
      * Combined Level 1+2 evaluation from a raw framework request (requires a request extractor).
      *
      * @param array<string, string> $customFields
+     * @param string|null $eventId see {@see BotbyeFullEvent}
+     * @param DateTimeInterface|null $occurredAt see {@see BotbyeFullEvent}
      */
     public function evaluateFull(
         mixed $request,
@@ -173,6 +182,8 @@ final class BotbyeClient
         EventStatus $eventStatus,
         ?string $token = null,
         array $customFields = [],
+        ?string $eventId = null,
+        ?DateTimeInterface $occurredAt = null,
     ): BotbyeEvaluateResponse {
         $info = $this->extractRequestInfo($request);
 
@@ -186,6 +197,8 @@ final class BotbyeClient
             requestMethod: $info->requestMethod,
             requestUri: $info->requestUri,
             customFields: $customFields,
+            eventId: $eventId,
+            occurredAt: $occurredAt,
         ));
     }
 
